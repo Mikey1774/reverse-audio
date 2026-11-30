@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio check (dev only)</title>
+<style>
+  body{font-family:system-ui;background:#14132a;color:#fff;padding:20px;max-width:480px;margin:auto}
+  button{display:block;width:100%;font:600 16px system-ui;padding:16px;margin:8px 0;border:0;border-radius:12px}
+  #hold{background:#ff5d8f;color:#fff;padding:40px}
+  #hold.holding{background:#fff;color:#ff5d8f}
+  pre{background:#201f3d;padding:10px;border-radius:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Audio check</h1>
+<label><input type="checkbox" id="tone"> Use test tone instead of the mic</label>
+<button id="hold">Hold to record</button>
+<button id="play">Play</button>
+<button id="rev">Play reversed</button>
+<pre id="log"></pre>
+<script type="module">
+import { createRecorder } from '../js/audio/recorder.js';
+import { playSamples } from '../js/audio/player.js';
+import { getAudioContext } from '../js/audio/context.js';
+import { createHoldButton } from '../js/ui/hold-button.js';
+
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+async function toneStream() {
+  const ctx = await getAudioContext();
+  const osc = ctx.createOscillator();
+  const dest = ctx.createMediaStreamDestination();
+  osc.frequency.value = 440; osc.connect(dest); osc.start();
+  return dest.stream;
+}
+const make = () => createRecorder({ getStream: document.getElementById('tone').checked ? toneStream : undefined });
+let rec = make();
+let clip = null;
+document.getElementById('tone').onchange = () => { rec = make(); };
+rec.onAutoStop((r) => { clip = r; log('auto-stopped: ' + (r.samples.length / r.sampleRate).toFixed(2) + ' s'); });
+
+createHoldButton(document.getElementById('hold'), {
+  onStart: () => rec.start().then(() => log('recording…')).catch((e) => log('error: ' + e.code)),
+  onStop: async () => {
+    clip = await rec.stop();
+    log('recorded ' + (clip.samples.length / clip.sampleRate).toFixed(2) + ' s');
+  },
+  onTooShort: () => log('too short: hold the button while you talk'),
+});
+document.getElementById('play').onclick = () => clip && playSamples(clip.samples, clip.sampleRate);
+document.getElementById('rev').onclick = () => clip && playSamples(clip.samples, clip.sampleRate, { reverse: true });
+
+window.__dev = { make, toneStream, playSamples, get rec() { return rec; } };
+</script>
+</body>
+</html>
