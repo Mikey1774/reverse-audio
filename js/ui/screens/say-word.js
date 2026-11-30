@@ -47,7 +47,7 @@ export function render(state, ui) {
       h('div', { class: 'label' }, `Your secret word · ${ui.topicName(word)}`),
       h('div', { class: 'word' }, word.text),
       word.emoji ? h('div', { class: 'emoji' }, word.emoji) : null),
-    h('h1', { class: 'title center', style: { margin: '4px 0 0' } }, 'Say it clearly!'),
+    h('h1', { class: 'title center', style: { margin: '4px 0 0' } }, 'Say it slowly and clearly!'),
     h('div', { class: 'mic-wrap' }, mic,
       h('div', { class: 'mic-label', ref: (e) => { micLabel = e; } }, has ? 'Hold to record again' : 'Hold to record')),
     h('div', { class: has ? 'status' : 'status off' }, h('span', { class: 'dot' }),

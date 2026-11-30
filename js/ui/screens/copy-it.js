@@ -42,6 +42,7 @@ export function render(state, ui) {
     wave('violet'),
     h('button', { class: 'btn teal', onclick: () => playWithWave(ui.audio.playWordReversed) }, '▶ Play'),
     h('div', { class: 'step-label' }, '2 · Copy it'),
+    h('p', { class: 'muted center', style: { margin: '0 0 4px' } }, 'Copy the sound, not the word. Get the tune and rhythm first!'),
     h('div', { class: 'mic-wrap' }, mic,
       h('div', { class: 'mic-label', ref: (e) => { micLabel = e; } },
         micOn ? 'Hold to record your copy' : (tries === 1 ? 'Use "Try again" to re-record' : 'That was your last go'))),

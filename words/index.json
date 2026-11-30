@@ -10,7 +10,6 @@
   { "id": "music", "name": "Music & bands", "emoji": "🎸", "group": "everyday" },
   { "id": "funny-words", "name": "Funny words", "emoji": "🤪", "group": "fun" },
   { "id": "silly-sounds", "name": "Silly sounds & body bits", "emoji": "🤧", "group": "fun" },
-  { "id": "tongue-twisters", "name": "Tongue twisters", "emoji": "👅", "group": "fun" },
   { "id": "heroes-cartoons", "name": "Superheroes & cartoon characters", "emoji": "🦸", "group": "fun" },
   { "id": "christmas", "name": "Christmas", "emoji": "🎄", "group": "fun" },
   { "id": "party-holidays", "name": "Party & holidays", "emoji": "🎉", "group": "fun" }
