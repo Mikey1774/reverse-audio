@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reverseSamples, trimSilence, isUsableRecording } from '../js/audio/samples.js';
+import { reverseSamples, trimSilence, isUsableRecording, louder } from '../js/audio/samples.js';
 
 const SR = 48000;
 const fill = (n, v) => new Float32Array(n).fill(v);
@@ -38,4 +38,27 @@ test('isUsableRecording needs at least 0.15 s of sound', () => {
 test('a short blip inside silence is not a usable recording', () => {
   const s = concat(fill(SR * 0.2, 0), fill(SR * 0.05, 0.3), fill(SR * 0.25, 0));
   assert.equal(isUsableRecording(s, SR), false);
+});
+
+test('louder brings a quiet recording up to near full volume', () => {
+  const quiet = Float32Array.from({ length: 1000 }, (_, i) => 0.1 * Math.sin(i / 5));
+  const out = louder(quiet);
+  const peak = Math.max(...out.map(Math.abs));
+  assert.ok(peak > 0.9 && peak <= 1, `peak was ${peak}`);
+});
+
+test('louder lifts soft parts more than loud parts, and never clips', () => {
+  const s = Float32Array.from([0.05, -0.5, 1.0, -1.0]);
+  const out = louder(s);
+  assert.ok(Math.abs(out[0]) / 0.05 > Math.abs(out[1]) / 0.5, 'soft part should get more boost');
+  assert.ok(out.every((v) => Math.abs(v) <= 1));
+  assert.ok(out[0] > 0 && out[1] < 0, 'keeps the sign');
+});
+
+test('louder leaves silence silent and does not change the input', () => {
+  const z = new Float32Array(10);
+  assert.deepEqual(Array.from(louder(z)), Array.from(z));
+  const s = Float32Array.from([0.1, -0.2]);
+  louder(s);
+  assert.deepEqual(Array.from(s), [Float32Array.from([0.1])[0], Float32Array.from([-0.2])[0]]);
 });

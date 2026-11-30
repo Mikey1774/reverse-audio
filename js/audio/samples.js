@@ -23,3 +23,15 @@ export function trimSilence(samples, sampleRate, { threshold = 0.02, padSeconds 
 export function isUsableRecording(samples, sampleRate) {
   return trimSilence(samples, sampleRate, { padSeconds: 0 }).length >= 0.15 * sampleRate;
 }
+
+/**
+ * Makes a recording easier to hear: scales it up to full volume, then gently
+ * squashes the loudest parts so quieter sounds get lifted more, without clipping.
+ */
+export function louder(samples, { drive = 2.5 } = {}) {
+  let peak = 0;
+  for (const v of samples) peak = Math.max(peak, Math.abs(v));
+  if (peak === 0) return Float32Array.from(samples);
+  const norm = Math.tanh(drive);
+  return Float32Array.from(samples, (v) => Math.tanh((drive * v) / peak) / norm);
+}

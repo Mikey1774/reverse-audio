@@ -1,6 +1,9 @@
 // Plays raw samples, optionally reversed. Only one sound plays at a time.
 import { getAudioContext } from './context.js';
-import { reverseSamples } from './samples.js';
+import { reverseSamples, louder } from './samples.js';
+
+// Backwards speech is hard to follow, so it plays a little slower.
+export const REVERSE_RATE = 0.88;
 
 let current = null;
 
@@ -19,11 +22,12 @@ export async function playSamples(samples, sampleRate, { reverse = false } = {})
   stopPlayback();
   if (!samples || samples.length === 0) return;
   const ctx = await getAudioContext();
-  const data = reverse ? reverseSamples(samples) : samples;
+  const data = louder(reverse ? reverseSamples(samples) : samples);
   const buffer = ctx.createBuffer(1, data.length, sampleRate);
   buffer.copyToChannel(data, 0);
   const node = ctx.createBufferSource();
   node.buffer = buffer;
+  if (reverse) node.playbackRate.value = REVERSE_RATE;
   node.connect(ctx.destination);
   await new Promise((resolve) => {
     const entry = { node, done: resolve };
