@@ -1,0 +1,6 @@
+{ "id": "food", "name": "Food & drink", "emoji": "🍔", "group": "everyday", "words": [
+  { "text": "Sausage", "emoji": "🌭" }, { "text": "Pizza", "emoji": "🍕" }, { "text": "Banana", "emoji": "🍌" },
+  { "text": "Spaghetti", "emoji": "🍝" }, { "text": "Chocolate", "emoji": "🍫" }, { "text": "Pancake", "emoji": "🥞" },
+  { "text": "Cheese", "emoji": "🧀" }, { "text": "Carrot", "emoji": "🥕" }, { "text": "Doughnut", "emoji": "🍩" },
+  { "text": "Fish and chips", "emoji": "🐟" }
+] }
