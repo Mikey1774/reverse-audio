@@ -1,3 +1,17 @@
 [
-  { "id": "food", "name": "Food & drink", "emoji": "🍔", "group": "everyday" }
+  { "id": "food", "name": "Food & drink", "emoji": "🍔", "group": "everyday" },
+  { "id": "animals", "name": "Animals", "emoji": "🐘", "group": "everyday" },
+  { "id": "films-tv", "name": "Films & TV", "emoji": "🎬", "group": "everyday" },
+  { "id": "around-house", "name": "Around the house", "emoji": "🏠", "group": "everyday" },
+  { "id": "famous-people", "name": "Famous people", "emoji": "⭐", "group": "everyday" },
+  { "id": "places", "name": "Places & countries", "emoji": "🌍", "group": "everyday" },
+  { "id": "sports", "name": "Sports", "emoji": "⚽", "group": "everyday" },
+  { "id": "jobs", "name": "Jobs", "emoji": "👩‍🚒", "group": "everyday" },
+  { "id": "music", "name": "Music & bands", "emoji": "🎸", "group": "everyday" },
+  { "id": "funny-words", "name": "Funny words", "emoji": "🤪", "group": "fun" },
+  { "id": "silly-sounds", "name": "Silly sounds & body bits", "emoji": "🤧", "group": "fun" },
+  { "id": "tongue-twisters", "name": "Tongue twisters", "emoji": "👅", "group": "fun" },
+  { "id": "heroes-cartoons", "name": "Superheroes & cartoon characters", "emoji": "🦸", "group": "fun" },
+  { "id": "christmas", "name": "Christmas", "emoji": "🎄", "group": "fun" },
+  { "id": "party-holidays", "name": "Party & holidays", "emoji": "🎉", "group": "fun" }
 ]
