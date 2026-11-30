@@ -11,7 +11,7 @@ export function openEditPlayers(state, ui) {
   function draw() {
     const check = canEditPlayers(state, add.map((n) => n.trim()).filter(Boolean), [...remove]);
     const min = state.guesserName ? 1 : 2;
-    const names = [...state.players.filter((p) => p.active && !remove.has(p.id)).map((p) => p.name), ...add]
+    const names = [...state.players.filter((p) => p.active && !remove.has(p.id)).map((p) => p.name), ...add, state.guesserName || '']
       .map((n) => n.trim().toLowerCase()).filter(Boolean);
     const dupes = new Set(names).size !== names.length;
     const problem = !check.ok
@@ -51,12 +51,13 @@ export function openEditPlayers(state, ui) {
   }
   function refreshDone() {
     // Re-check without rebuilding (keeps the keyboard open while typing).
-    const names = [...state.players.filter((p) => p.active && !remove.has(p.id)).map((p) => p.name), ...add]
+    const names = [...state.players.filter((p) => p.active && !remove.has(p.id)).map((p) => p.name), ...add, state.guesserName || '']
       .map((n) => n.trim().toLowerCase()).filter(Boolean);
     const ok = canEditPlayers(state, add.map((n) => n.trim()).filter(Boolean), [...remove]).ok;
     const dupes = new Set(names).size !== names.length;
+    const min = state.guesserName ? 'You need at least 1 player' : 'You need at least 2 players';
     body.querySelector('#edit-done').disabled = !ok || dupes;
-    body.querySelector('#edit-problem').textContent = dupes ? 'Two people have the same name' : '';
+    body.querySelector('#edit-problem').textContent = !ok ? min : (dupes ? 'Two people have the same name' : '');
   }
   function focusLast() {
     const inputs = body.querySelectorAll('input.name-input');

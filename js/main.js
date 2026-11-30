@@ -18,7 +18,7 @@ import * as micHelp from './ui/screens/mic-help.js';
 import { openMenu } from './ui/screens/menu-sheet.js';
 import { openEditPlayers } from './ui/screens/edit-players-sheet.js';
 import { iosTip } from './ui/ios-tip.js';
-import { registerUpdates } from './ui/updates.js';
+import { registerUpdates, showUpdateIfReady } from './ui/updates.js';
 
 const app = document.getElementById('app');
 const store = createStore();
@@ -54,10 +54,11 @@ async function toneStream() {
   return dest.stream;
 }
 const audio = createGameAudio(devTone ? { getStream: toneStream } : {});
-audio.onAutoStop((name, outcome) => {
+audio.onAutoStop((name, outcome, reason) => {
   if (name === 'copy' && outcome === 'ok') dispatch({ type: 'copyRecorded' });
   else render();
-  if (outcome === 'ok') toast("Time's up! Recording stopped.");
+  if (outcome === 'ok' && reason === 'cap') toast("Time's up! Recording stopped.");
+  if (outcome === 'empty') toast("We didn't hear anything, try again");
 });
 
 function newDraft() {
@@ -184,6 +185,8 @@ function render() {
   else window.scrollTo(0, 0);
   lastKey = key;
   app.replaceChildren(el);
+  // Only offer an update between turns, never mid-recording.
+  showUpdateIfReady(!state || state.phase === 'turn-start' || state.phase === 'end');
 }
 
 async function boot() {
@@ -196,12 +199,18 @@ async function boot() {
   }
   const saved = store.getGame();
   if (saved && saved.v === 1 && saved.phase !== 'end') {
-    topicIds = saved.categories;
-    state = reduce(saved, { type: 'resume' }, ctx);
-    save();
-  } else {
-    setup = { step: 'players', draft: newDraft() };
+    try {
+      topicIds = saved.categories.filter((id) => categories.lists[id]);
+      if (saved.wordMode === 'pick' && topicIds.length === 0) throw new Error('topics gone');
+      state = reduce(saved, { type: 'resume' }, ctx);
+      save();
+    } catch {
+      // A saved game we can't continue (e.g. a topic was removed in an update).
+      state = null;
+      store.saveGame(null);
+    }
   }
+  if (!state) setup = { step: 'players', draft: newDraft() };
   render();
   registerUpdates();
   if (location.hostname === 'localhost') {

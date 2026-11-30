@@ -129,12 +129,43 @@ test('editing at turn-start keeps the word if the player is unchanged', () => {
   assert.equal(s.turn.word.text, 'Word1');
 });
 
-test('editing mid-turn restarts the turn with a new word', () => {
+test('adding a player mid-turn leaves the turn alone', () => {
   const ctx = makeCtx();
-  let s = run(reduce, createGame(settings(), ctx), ctx, 'ready', 'lockWord');
+  let s = run(reduce, createGame(settings(), ctx), ctx, 'ready', 'lockWord', 'copyRecorded');
+  const turn = s.turn;
   s = reduce(s, { type: 'editPlayers', add: ['D'], remove: [] }, ctx);
+  assert.equal(s.phase, 'copy-it');
+  assert.deepEqual(s.turn, turn);
+  assert.equal(s.players[3].name, 'D');
+});
+
+test('editing players on the score screen does not give the player another turn', () => {
+  const ctx = makeCtx();
+  let s = playTurn(reduce, createGame(settings(), ctx), ctx, true); // A scores, reveal
+  s = reduce(s, { type: 'editPlayers', add: ['D'], remove: [] }, ctx);
+  assert.equal(s.phase, 'reveal');
+  s = reduce(s, { type: 'nextTurn' }, ctx);
+  assert.equal(currentPlayer(s).name, 'B');
+  assert.equal(s.players[0].score, 1);
+});
+
+test('removing the guesser mid-turn restarts the turn with a new guesser', () => {
+  const ctx = makeCtx();
+  let s = run(reduce, createGame(settings({ players: ['A', 'B', 'C', 'D'] }), ctx), ctx, 'ready', 'lockWord');
+  s = reduce(s, { type: 'editPlayers', add: [], remove: ['p2'] }, ctx);
   assert.equal(s.phase, 'turn-start');
-  assert.equal(s.turn.word.text, 'Word2');
+  assert.equal(s.turn.playerId, 'p1');
+  assert.notEqual(s.turn.guesserId, 'p2');
+});
+
+test('removing every sudden-death contender ends with the top active players as winners', () => {
+  const ctx = makeCtx();
+  let s = createGame(settings({ players: ['A', 'B', 'C', 'D'], rounds: 1 }), ctx);
+  for (const r of [true, true, false, false]) s = next(s, ctx, r);
+  assert.deepEqual(s.suddenDeath.contenders, ['p1', 'p2']);
+  s = reduce(s, { type: 'editPlayers', add: [], remove: ['p1', 'p2'] }, ctx);
+  assert.equal(s.phase, 'end');
+  assert.deepEqual(s.winners, ['p3', 'p4']);
 });
 
 test('resume mid-turn restarts the turn with a new word and keeps scores', () => {

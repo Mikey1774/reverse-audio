@@ -226,7 +226,12 @@ function editPlayers(state, add, remove, ctx) {
     const { list: pass, index } = dropFrom(sd.pass, sd.index, removing);
     const contenders = sd.contenders.filter((id) => !removing.has(id));
     const scored = sd.scored.filter((id) => !removing.has(id));
-    if (contenders.length <= 1) return endWith({ ...s, suddenDeath: null }, contenders);
+    if (contenders.length === 1) return endWith({ ...s, suddenDeath: null }, contenders);
+    if (contenders.length === 0) {
+      const active = s.players.filter((p) => p.active);
+      const top = Math.max(...active.map((p) => p.score));
+      return endWith({ ...s, suddenDeath: null }, active.filter((p) => p.score === top).map((p) => p.id));
+    }
     if (index >= pass.length) return nextPass(s, contenders, scored, ctx);
     s = { ...s, suddenDeath: { contenders, pass, index, scored } };
     playerId = pass[index];
@@ -236,6 +241,10 @@ function editPlayers(state, add, remove, ctx) {
     if (index >= s.order.length) return nextRound(s, ctx);
     playerId = s.order[index];
   }
+
+  // Mid-turn, nobody involved removed: the turn simply carries on.
+  const involvedRemoved = removing.has(state.turn.playerId) || removing.has(state.turn.guesserId);
+  if (state.phase !== 'turn-start' && !involvedRemoved && playerId === state.turn.playerId) return s;
 
   const keepWord = state.phase === 'turn-start' && playerId === state.turn.playerId;
   if (!keepWord) return startTurn(s, playerId, ctx);

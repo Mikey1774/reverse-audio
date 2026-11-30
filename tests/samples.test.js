@@ -34,3 +34,8 @@ test('isUsableRecording needs at least 0.15 s of sound', () => {
   assert.equal(isUsableRecording(fill(SR * 0.1, 0.5), SR), false);
   assert.equal(isUsableRecording(fill(SR * 0.2, 0.5), SR), true);
 });
+
+test('a short blip inside silence is not a usable recording', () => {
+  const s = concat(fill(SR * 0.2, 0), fill(SR * 0.05, 0.3), fill(SR * 0.25, 0));
+  assert.equal(isUsableRecording(s, SR), false);
+});

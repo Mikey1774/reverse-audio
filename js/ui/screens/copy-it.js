@@ -18,7 +18,8 @@ export function render(state, ui) {
       micLabel.textContent = 'Recording… let go to stop';
       ui.audio.recordCopy.start().catch(ui.micProblem);
     },
-    onStop: async () => {
+    onStop: async ({ tooShort }) => {
+      if (tooShort) { await ui.audio.recordCopy.cancel(); ui.rerender(); return; }
       const result = await ui.audio.recordCopy.stop();
       if (result === 'ok') ui.dispatch({ type: 'copyRecorded' });
       else {

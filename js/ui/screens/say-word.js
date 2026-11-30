@@ -31,7 +31,8 @@ export function render(state, ui) {
       micLabel.textContent = 'Recording… let go to stop';
       ui.audio.recordWord.start().catch(ui.micProblem);
     },
-    onStop: async () => {
+    onStop: async ({ tooShort }) => {
+      if (tooShort) { await ui.audio.recordWord.cancel(); ui.rerender(); return; }
       const result = await ui.audio.recordWord.stop();
       if (result === 'empty') toast("We didn't hear anything, try again");
       ui.rerender();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
@@ -34,4 +35,12 @@ test('service worker version matches the app version', () => {
   const app = readFileSync(join(root, 'js/version.js'), 'utf8').match(/VERSION = "([^"]+)"/)[1];
   const worker = sw.match(/VERSION = ['"]([^'"]+)['"]/)[1];
   assert.equal(worker, app);
+});
+
+test('the service worker build hash matches the precached files, so any change ships an update', () => {
+  const hash = createHash('sha256');
+  for (const f of list.filter(Boolean)) hash.update(readFileSync(join(root, f)));
+  const expected = hash.digest('hex').slice(0, 12);
+  const build = (sw.match(/BUILD = '([0-9a-f]+)'/) || [])[1];
+  assert.equal(build, expected);
 });

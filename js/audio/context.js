@@ -11,6 +11,7 @@ export async function getAudioContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     ctx = new Ctx();
   }
-  if (ctx.state === 'suspended') await ctx.resume();
+  // iOS can report 'interrupted' after a call or Siri, not just 'suspended'.
+  if (ctx.state !== 'running') await ctx.resume();
   return ctx;
 }

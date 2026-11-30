@@ -8,7 +8,6 @@ export function createGameAudio({ getStream } = {}) {
   const clips = { word: null, copy: null };
   const recorder = createRecorder(getStream ? { getStream } : {});
   let current = null; // which clip is being recorded
-  let starting = null;
   let onAuto = null;
 
   // A recording only replaces the old one if it actually has sound in it.
@@ -18,35 +17,36 @@ export function createGameAudio({ getStream } = {}) {
     return 'ok';
   }
 
-  recorder.onAutoStop((result) => {
+  recorder.onAutoStop((result, reason) => {
     const name = current;
     current = null;
-    const outcome = name ? keep(name, result) : 'idle';
-    if (onAuto) onAuto(name, outcome);
+    // Leaving the app mid-recording throws the take away rather than using a try.
+    let outcome = 'idle';
+    if (name) outcome = reason === 'hidden' ? 'discarded' : keep(name, result);
+    if (onAuto) onAuto(name, outcome, reason);
   });
 
   const slot = (name) => ({
     async start() {
       stopPlayback();
       current = name;
-      starting = recorder.start();
       try {
-        await starting;
+        await recorder.start();
       } catch (e) {
         current = null;
         throw e;
-      } finally {
-        starting = null;
       }
     },
     /** 'ok' | 'empty' (no sound heard) | 'idle' (nothing was recording) */
     async stop() {
-      if (starting) {
-        try { await starting; } catch { return 'idle'; }
-      }
-      if (!recorder.isRecording()) return 'idle';
+      const result = await recorder.stop();
       current = null;
-      return keep(name, await recorder.stop());
+      return result ? keep(name, result) : 'idle';
+    },
+    /** Stops and throws the take away (an accidental tap). */
+    async cancel() {
+      await recorder.stop();
+      current = null;
     },
   });
 

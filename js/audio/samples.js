@@ -19,7 +19,7 @@ export function trimSilence(samples, sampleRate, { threshold = 0.02, padSeconds 
   return samples.slice(Math.max(0, start - pad), Math.min(samples.length, end + 1 + pad));
 }
 
-/** True when the recording holds at least 0.15 s of actual sound. */
+/** True when the recording holds at least 0.15 s of actual sound (padding not counted). */
 export function isUsableRecording(samples, sampleRate) {
-  return trimSilence(samples, sampleRate).length >= 0.15 * sampleRate;
+  return trimSilence(samples, sampleRate, { padSeconds: 0 }).length >= 0.15 * sampleRate;
 }

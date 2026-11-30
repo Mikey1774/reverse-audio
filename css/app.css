@@ -292,3 +292,6 @@ button { font: inherit; color: inherit; }
 @media (min-width: 700px) and (min-height: 900px) {
   .mic { width: 220px; height: 220px; }
 }
+
+/* Update offer sits at the top, clear of the main buttons. */
+.toast.top { bottom: auto; top: calc(env(safe-area-inset-top) + 14px); }

@@ -42,7 +42,9 @@ rec.onAutoStop((r) => { clip = r; log('auto-stopped: ' + (r.samples.length / r.s
 createHoldButton(document.getElementById('hold'), {
   onStart: () => rec.start().then(() => log('recording…')).catch((e) => log('error: ' + e.code)),
   onStop: async () => {
-    clip = await rec.stop();
+    const r = await rec.stop();
+    if (!r) return log('nothing recorded');
+    clip = r;
     log('recorded ' + (clip.samples.length / clip.sampleRate).toFixed(2) + ' s');
   },
   onTooShort: () => log('too short: hold the button while you talk'),

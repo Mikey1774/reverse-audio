@@ -1,5 +1,25 @@
 // Registers the service worker and offers new versions with a tap.
+// The offer only appears between turns, so it can't interrupt a recording.
 import { toast } from './dom.js';
+
+let waiting = null; // a downloaded new version
+let shown = false;
+let accepted = false;
+
+/** Called on every render: shows the update offer when the screen is a calm one. */
+export function showUpdateIfReady(calmScreen) {
+  if (!waiting || !calmScreen) {
+    if (shown && !calmScreen) { document.querySelectorAll('.toast').forEach((t) => t.remove()); shown = false; }
+    return;
+  }
+  if (shown) return;
+  shown = true;
+  const el = toast('New version ready, tap to update', {
+    sticky: true,
+    onClick: () => { accepted = true; waiting.postMessage('skipWaiting'); },
+  });
+  el.classList.add('top');
+}
 
 export function registerUpdates() {
   if (!('serviceWorker' in navigator)) return;
@@ -13,16 +33,15 @@ export function registerUpdates() {
   // The very first install also fires controllerchange; only reload for updates.
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading || !hadController) return;
+    if (reloading || !(hadController || accepted)) return;
     reloading = true;
     location.reload();
   });
 
   const offer = (worker) => {
-    toast('New version ready, tap to update', {
-      sticky: true,
-      onClick: () => worker.postMessage('skipWaiting'),
-    });
+    waiting = worker;
+    const calm = !document.querySelector('.mic');
+    showUpdateIfReady(calm);
   };
 
   navigator.serviceWorker.register('./sw.js').then((reg) => {
@@ -38,3 +57,6 @@ export function registerUpdates() {
     reg.update().catch(() => { /* offline: keep the cached version */ });
   }).catch(() => { /* not supported here (e.g. plain http) */ });
 }
+
+// For checking the offer logic in a browser during development.
+export const __test = { setWaiting: (w) => { waiting = w; shown = false; } };
