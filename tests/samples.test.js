@@ -47,12 +47,12 @@ test('louder brings a quiet recording up to near full volume', () => {
   assert.ok(peak > 0.9 && peak <= 1, `peak was ${peak}`);
 });
 
-test('louder lifts soft parts more than loud parts, and never clips', () => {
-  const s = Float32Array.from([0.05, -0.5, 1.0, -1.0]);
+test('louder scales everything by the same amount, so it adds no distortion or extra hiss', () => {
+  const s = Float32Array.from([0.05, -0.25, 0.5]);
   const out = louder(s);
-  assert.ok(Math.abs(out[0]) / 0.05 > Math.abs(out[1]) / 0.5, 'soft part should get more boost');
-  assert.ok(out.every((v) => Math.abs(v) <= 1));
-  assert.ok(out[0] > 0 && out[1] < 0, 'keeps the sign');
+  assert.ok(Math.abs(out[2] - 0.95) < 1e-6, `peak was ${out[2]}`);
+  assert.ok(Math.abs(out[0] / s[0] - out[2] / s[2]) < 1e-4, 'soft and loud parts get the same boost');
+  assert.ok(out[1] < 0, 'keeps the sign');
 });
 
 test('louder leaves silence silent and does not change the input', () => {

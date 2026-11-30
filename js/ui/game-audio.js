@@ -4,6 +4,10 @@ import { createRecorder } from '../audio/recorder.js';
 import { playSamples, stopPlayback } from '../audio/player.js';
 import { isUsableRecording } from '../audio/samples.js';
 
+// The copier hears the word backwards a little slower, as it's hard to follow.
+// The guesser's playback stays at normal speed.
+const COPY_HELP_RATE = 0.88;
+
 export function createGameAudio({ getStream } = {}) {
   const clips = { word: null, copy: null };
   const recorder = createRecorder(getStream ? { getStream } : {});
@@ -50,9 +54,9 @@ export function createGameAudio({ getStream } = {}) {
     },
   });
 
-  const play = (name, reverse) => {
+  const play = (name, reverse, rate = 1) => {
     const c = clips[name];
-    return c ? playSamples(c.samples, c.sampleRate, { reverse }) : Promise.resolve();
+    return c ? playSamples(c.samples, c.sampleRate, { reverse, rate }) : Promise.resolve();
   };
 
   return {
@@ -62,7 +66,7 @@ export function createGameAudio({ getStream } = {}) {
     has: (name) => !!clips[name],
     seconds: (name) => (clips[name] ? clips[name].samples.length / clips[name].sampleRate : 0),
     playWord: () => play('word', false),
-    playWordReversed: () => play('word', true),
+    playWordReversed: () => play('word', true, COPY_HELP_RATE),
     playCopyReversed: () => play('copy', true),
     clearWord() { clips.word = null; },
     clearAll() {

@@ -25,13 +25,13 @@ export function isUsableRecording(samples, sampleRate) {
 }
 
 /**
- * Makes a recording easier to hear: scales it up to full volume, then gently
- * squashes the loudest parts so quieter sounds get lifted more, without clipping.
+ * Makes a recording easier to hear by turning it up as far as it goes
+ * without clipping. Everything is scaled equally, so it stays clean.
  */
-export function louder(samples, { drive = 2.5 } = {}) {
+export function louder(samples, { peakTarget = 0.95 } = {}) {
   let peak = 0;
   for (const v of samples) peak = Math.max(peak, Math.abs(v));
   if (peak === 0) return Float32Array.from(samples);
-  const norm = Math.tanh(drive);
-  return Float32Array.from(samples, (v) => Math.tanh((drive * v) / peak) / norm);
+  const gain = peakTarget / peak;
+  return Float32Array.from(samples, (v) => v * gain);
 }
