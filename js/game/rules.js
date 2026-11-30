@@ -45,6 +45,8 @@ const withTurn = (state, patch) => ({ ...state, turn: { ...state.turn, ...patch 
 
 function setScore(state, correct) {
   const { turn } = state;
+  // In sudden death the result decides who goes through; scores stay put.
+  if (state.suddenDeath) return { ...state, turn: { ...turn, result: correct } };
   const before = turn.result === true ? 1 : 0;
   const after = correct ? 1 : 0;
   const players = state.players.map((p) =>
@@ -95,9 +97,153 @@ export function reduce(state, action, ctx) {
       if (phase === 'copy-it' && turn.copy.tries === 0) return { ...state, phase: 'say-word' };
       return state;
 
+    case 'nextTurn':
+      return phase === 'reveal' && turn.result !== null ? nextTurn(state, ctx) : state;
+
+    case 'skipTurn':
+      return phase === 'end' ? state : restartTurn(state, ctx);
+
+    case 'resume':
+      return ['say-word', 'copy-it', 'guess'].includes(phase) ? restartTurn(state, ctx) : state;
+
+    case 'editPlayers':
+      return editPlayers(state, action.add || [], action.remove || [], ctx);
+
+    case 'adjustScore':
+      return {
+        ...state,
+        players: state.players.map((p) =>
+          p.id === action.playerId ? { ...p, score: Math.max(0, p.score + action.delta) } : p),
+      };
+
+    case 'endGame':
+      if (phase === 'end') return state;
+      if (state.suddenDeath) return endWith(state, state.suddenDeath.contenders);
+      return finish(state, ctx);
+
     default:
       return state;
   }
+}
+
+// ---- Turn progression ----
+
+function startTurn(state, playerId, ctx) {
+  return { ...state, phase: 'turn-start', turn: newTurn(state, playerId, ctx) };
+}
+
+/** Same player and guesser, fresh word and attempts. */
+function restartTurn(state, ctx) {
+  const { playerId, guesserId } = state.turn;
+  return {
+    ...state,
+    phase: 'turn-start',
+    turn: { ...newTurn(state, playerId, ctx), guesserId },
+  };
+}
+
+const endWith = (state, winners) => ({ ...state, phase: 'end', winners: [...winners] });
+
+function finish(state, ctx) {
+  const top = Math.max(...state.players.map((p) => p.score));
+  const tied = state.players.filter((p) => p.score === top);
+  const activeTied = tied.filter((p) => p.active).map((p) => p.id);
+  if (activeTied.length >= 2) {
+    const sd = { contenders: activeTied, pass: [...activeTied], index: 0, scored: [] };
+    return startTurn({ ...state, suddenDeath: sd }, sd.pass[0], ctx);
+  }
+  return endWith(state, tied.map((p) => p.id));
+}
+
+function nextTurn(prev, ctx) {
+  const { turn } = prev;
+  const state = turn.guesserId
+    ? { ...prev, guesserCounts: { ...prev.guesserCounts, [turn.guesserId]: (prev.guesserCounts[turn.guesserId] || 0) + 1 } }
+    : prev;
+
+  if (state.suddenDeath) {
+    const sd = state.suddenDeath;
+    const scored = turn.result ? [...sd.scored, turn.playerId] : sd.scored;
+    if (sd.index + 1 < sd.pass.length) {
+      const nextSd = { ...sd, scored, index: sd.index + 1 };
+      return startTurn({ ...state, suddenDeath: nextSd }, nextSd.pass[nextSd.index], ctx);
+    }
+    return nextPass(state, sd.contenders, scored, ctx);
+  }
+
+  if (state.turnIndex + 1 < state.order.length) {
+    const s = { ...state, turnIndex: state.turnIndex + 1 };
+    return startTurn(s, s.order[s.turnIndex], ctx);
+  }
+  return nextRound(state, ctx);
+}
+
+/** After every contender has had a go: knock out the missers if someone scored. */
+function nextPass(state, contenders, scored, ctx) {
+  let left = contenders;
+  if (scored.length > 0 && scored.length < contenders.length) left = contenders.filter((id) => scored.includes(id));
+  if (left.length === 1) return endWith({ ...state, suddenDeath: null }, left);
+  const sd = { contenders: left, pass: [...left], index: 0, scored: [] };
+  return startTurn({ ...state, suddenDeath: sd }, sd.pass[0], ctx);
+}
+
+function nextRound(state, ctx) {
+  const round = state.round + 1;
+  if (round > state.rounds) return finish({ ...state, round: state.rounds }, ctx);
+  const s = { ...state, round, order: activeIds(state), turnIndex: 0 };
+  return startTurn(s, s.order[0], ctx);
+}
+
+// ---- Editing players ----
+
+export function canEditPlayers(state, add, remove) {
+  const removing = new Set(remove);
+  const activeAfter = state.players.filter((p) => p.active && !removing.has(p.id)).length + add.length;
+  const min = state.guesserName ? 1 : 2;
+  return activeAfter >= min ? { ok: true } : { ok: false, reason: 'min-players' };
+}
+
+/** Removes ids from a list, keeping `index` pointing at the same or next person. */
+function dropFrom(list, index, removing) {
+  let i = index;
+  list.forEach((id, k) => { if (removing.has(id) && k < index) i--; });
+  return { list: list.filter((id) => !removing.has(id)), index: i };
+}
+
+function editPlayers(state, add, remove, ctx) {
+  if (state.phase === 'end' || !canEditPlayers(state, add, remove).ok) return state;
+  const removing = new Set(remove);
+  let nextNum = Math.max(0, ...state.players.map((p) => Number(p.id.slice(1)))) + 1;
+  const added = add.map((name) => ({ id: `p${nextNum++}`, name, score: 0, active: true }));
+  let s = {
+    ...state,
+    players: [...state.players.map((p) => (removing.has(p.id) ? { ...p, active: false } : p)), ...added],
+  };
+
+  let playerId;
+  if (s.suddenDeath) {
+    const sd = s.suddenDeath;
+    const { list: pass, index } = dropFrom(sd.pass, sd.index, removing);
+    const contenders = sd.contenders.filter((id) => !removing.has(id));
+    const scored = sd.scored.filter((id) => !removing.has(id));
+    if (contenders.length <= 1) return endWith({ ...s, suddenDeath: null }, contenders);
+    if (index >= pass.length) return nextPass(s, contenders, scored, ctx);
+    s = { ...s, suddenDeath: { contenders, pass, index, scored } };
+    playerId = pass[index];
+  } else {
+    const { list, index } = dropFrom(s.order, s.turnIndex, removing);
+    s = { ...s, order: [...list, ...added.map((p) => p.id)], turnIndex: index };
+    if (index >= s.order.length) return nextRound(s, ctx);
+    playerId = s.order[index];
+  }
+
+  const keepWord = state.phase === 'turn-start' && playerId === state.turn.playerId;
+  if (!keepWord) return startTurn(s, playerId, ctx);
+  const turn = { ...state.turn };
+  if (!s.guesserName && removing.has(turn.guesserId)) {
+    turn.guesserId = pickGuesser(activeIds(s), playerId, s.guesserCounts);
+  }
+  return { ...s, phase: 'turn-start', turn };
 }
 
 // ---- Selectors ----
@@ -116,6 +262,7 @@ export function watchers(state) {
 }
 
 export function turnLabel(state) {
+  if (state.suddenDeath) return { suddenDeath: true };
   return { round: state.round, rounds: state.rounds, turn: state.turnIndex + 1, turns: state.order.length };
 }
 
