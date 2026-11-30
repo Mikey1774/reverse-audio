@@ -91,32 +91,32 @@ Mockups from the design conversation are in `.superpowers/brainstorm/251-1796038
 ### One turn
 1. **Turn start:**
    - "Round 2 of 3 · Turn 3 of 4", the topic.
-   - "🎙️ **Mike**, it's your turn" / "🎧 **Sarah**, headphones ON now!" / (if rotating) "Everyone else, sit back and watch."
-   - "Pass the phone to *Mike*", then **I'm Mike, let's go**.
+   - "🎙️ **Alex**, it's your turn" / "🎧 **Sarah**, headphones ON now!" / (if rotating) "Everyone else, sit back and watch."
+   - "Pass the phone to *Alex*", then **I'm Alex, let's go**.
    - A small **Edit players** link.
-2. **Say the word (Mike):**
+2. **Say the word (Alex):**
    - Secret-word card (or the type-your-word step).
    - "Say it clearly!" and a **really big hold-to-record mic**.
    - After recording: **▶ Play back**, **↺ Re-record**, **🔒 Lock it in**.
-3. **Copy it (Mike, one screen):**
+3. **Copy it (Alex, one screen):**
    - **1 · Listen (as often as you like):** a **▶ Play** button that plays the reversed word.
    - **2 · Copy it:** a big hold-to-record mic.
    - At the bottom, **Lock it in** and **Try again**. They are greyed out until the first copy exists.
    - After try 1 the mic greys out, so Try again is the only way to re-record.
    - Warning text: "🙅 **No take-backsies!** Try again and whatever comes out next is what *Sarah* hears. Good luck."
 4. **Guess (guesser):**
-   - "🎧 *Sarah*, headphones off! What did *Mike* say?" and the topic.
+   - "🎧 *Sarah*, headphones off! What did *Alex* say?" and the topic.
    - **▶ Play (n of 3)** with a 3-segment counter.
-   - Mike can hold the phone up and play it, or hand it to Sarah.
+   - Alex can hold the phone up and play it, or hand it to Sarah.
    - "Say your guess out loud, then…" and **Tap to reveal the answer**.
 5. **Reveal and score:**
    - "The word was **ELEPHANT 🐘**". Built-in words carry an emoji; typed words don't.
    - "Did *Sarah* get it?" **✓ Yes** / **✗ Nope**.
-   - Once tapped, show "✓ +1 to *Mike*" with **Change**, and the mini scoreboard.
+   - Once tapped, show "✓ +1 to *Alex*" with **Change**, and the mini scoreboard.
    - **Next turn →** leads to the next turn start.
 
 ### End
-- **"🏆 Mike wins!"** with a podium and the full scores.
+- **"🏆 Alex wins!"** with a podium and the full scores.
 - **Play again (same players)** and **New game** buttons.
 - Sudden death first if tied.
 

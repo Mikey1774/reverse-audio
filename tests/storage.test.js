@@ -22,8 +22,8 @@ test('used words round-trip as a Set', () => {
 test('last players round-trip', () => {
   const s = createStore(fakeStorage());
   assert.equal(s.getLastPlayers(), null);
-  s.saveLastPlayers({ players: ['Mike', 'Dave'], fullTimeGuesser: 'Nan' });
-  assert.deepEqual(s.getLastPlayers(), { players: ['Mike', 'Dave'], fullTimeGuesser: 'Nan' });
+  s.saveLastPlayers({ players: ['Alex', 'Dave'], fullTimeGuesser: 'Nan' });
+  assert.deepEqual(s.getLastPlayers(), { players: ['Alex', 'Dave'], fullTimeGuesser: 'Nan' });
 });
 
 test('game round-trips and saveGame(null) removes it', () => {
